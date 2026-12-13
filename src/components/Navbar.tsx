@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import {
   Link,
@@ -5,7 +6,7 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom'
-import { House, Menu, X } from 'lucide-react'
+import { Menu, X } from 'lucide-react'
 import { apiRequest } from '../services/api'
 
 function Navbar() {
@@ -18,7 +19,6 @@ function Navbar() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  // Keep login status updated when navigating between pages.
   useEffect(() => {
     setIsLoggedIn(
       Boolean(localStorage.getItem('rentnaija_token'))
@@ -34,7 +34,6 @@ function Navbar() {
 
   const closeMenu = () => setMenuOpen(false)
 
-  // Logout function
   const handleLogout = async () => {
     if (loggingOut) return
 
@@ -60,22 +59,24 @@ function Navbar() {
 
   return (
     <nav className="bg-white shadow-sm sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
 
-        {/* Logo */}
-        <Link
-          to="/"
-          onClick={closeMenu}
-          className="flex items-center gap-2"
-        >
-          <div className="bg-green-900 text-white p-2 rounded-lg">
-            <House size={22} />
-          </div>
+        {/* Official RentNaija Logo and Name */}
+<Link
+  to="/"
+  onClick={closeMenu}
+  className="flex items-center gap-2"
+>
+  <img
+    src="/rentnaija-icon.jpeg"
+    alt="RentNaija Logo"
+    className="h-12 w-12 object-contain"
+  />
 
-          <span className="text-2xl font-bold text-green-900">
-            RentNaija
-          </span>
-        </Link>
+  <span className="text-2xl font-bold text-green-900">
+    RentNaija
+  </span>
+</Link>
 
         {/* Desktop Navigation */}
         <div className="hidden md:flex items-center gap-8">
@@ -138,28 +139,15 @@ function Navbar() {
       {menuOpen && (
         <div className="md:hidden border-t border-gray-100 bg-white px-6 py-5">
           <div className="flex flex-col gap-5">
-            <NavLink
-              to="/"
-              end
-              onClick={closeMenu}
-              className={navLinkClass}
-            >
+            <NavLink to="/" end onClick={closeMenu} className={navLinkClass}>
               Home
             </NavLink>
 
-            <NavLink
-              to="/properties"
-              onClick={closeMenu}
-              className={navLinkClass}
-            >
+            <NavLink to="/properties" onClick={closeMenu} className={navLinkClass}>
               Find Properties
             </NavLink>
 
-            <NavLink
-              to="/about"
-              onClick={closeMenu}
-              className={navLinkClass}
-            >
+            <NavLink to="/about" onClick={closeMenu} className={navLinkClass}>
               About Us
             </NavLink>
 

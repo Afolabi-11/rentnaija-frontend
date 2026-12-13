@@ -1,5 +1,6 @@
+
 import { Link } from 'react-router-dom'
-import { House, MapPin, ArrowRight } from 'lucide-react'
+import { MapPin, ArrowRight } from 'lucide-react'
 
 function Footer() {
   return (
@@ -11,9 +12,11 @@ function Footer() {
           {/* Brand */}
           <div>
             <Link to="/" className="flex items-center gap-2 w-fit">
-              <div className="bg-white text-green-950 p-2 rounded-lg">
-                <House size={23} />
-              </div>
+              <img
+                src="/rentnaija-icon.jpeg"
+                alt="RentNaija Logo"
+                className="h-12 w-12 object-contain rounded-lg"
+              />
 
               <span className="text-2xl font-bold">
                 RentNaija
