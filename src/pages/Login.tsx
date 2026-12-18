@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { House } from 'lucide-react'
@@ -26,7 +27,6 @@ function Login() {
       })
 
       const user = response.data?.user
-      console.log('Full login response:', response)
       const token = response.data?.token
 
       if (!token) {
@@ -43,11 +43,11 @@ function Login() {
 
       const role = user?.role
 
-if (role === 'seeker' || role === 'landlord' || role === 'agent') {
-  navigate(`/dashboard/${role}`)
-} else {
-  navigate('/')
-}
+      if (role === 'seeker' || role === 'landlord' || role === 'agent') {
+        navigate(`/dashboard/${role}`)
+      } else {
+        navigate('/')
+      }
     } catch (err) {
       setError(
         err instanceof Error
@@ -67,7 +67,9 @@ if (role === 'seeker' || role === 'landlord' || role === 'agent') {
           <span className="text-2xl font-bold">RentNaija</span>
         </div>
 
-        <h1 className="text-3xl font-bold text-center">Welcome Back</h1>
+        <h1 className="text-3xl font-bold text-center">
+          Welcome Back
+        </h1>
 
         <p className="text-gray-500 text-center mt-2">
           Sign in to continue to your account.
@@ -102,6 +104,15 @@ if (role === 'seeker' || role === 'landlord' || role === 'agent') {
               required
               className="w-full border rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-green-800"
             />
+
+            <div className="flex justify-end mt-2">
+              <Link
+                to="/forgot-password"
+                className="text-sm text-green-900 font-semibold hover:underline"
+              >
+                Forgot Password?
+              </Link>
+            </div>
           </div>
 
           {error && (
@@ -121,7 +132,10 @@ if (role === 'seeker' || role === 'landlord' || role === 'agent') {
 
         <p className="text-center text-gray-600 mt-6">
           Don't have an account?{' '}
-          <Link to="/register" className="text-green-900 font-semibold">
+          <Link
+            to="/register"
+            className="text-green-900 font-semibold"
+          >
             Create Account
           </Link>
         </p>

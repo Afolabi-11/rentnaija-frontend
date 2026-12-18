@@ -11,6 +11,8 @@ import About from './pages/About'
 import PropertyDetails from './pages/PropertyDetails'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
 
 import DashboardLayout from './layouts/DashboardLayout'
 import SeekerDashboard from './pages/SeekerDashboard'
@@ -105,6 +107,8 @@ function App() {
         <Route path="/properties/:id" element={<PropertyDetails />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
       </Route>
 
       {/* Protected dashboard pages */}
