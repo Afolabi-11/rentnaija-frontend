@@ -26,6 +26,7 @@ function Login() {
       })
 
       const user = response.data?.user
+      console.log('Full login response:', response)
       const token = response.data?.token
 
       if (!token) {
@@ -40,7 +41,13 @@ function Login() {
         localStorage.setItem('rentnaija_user', JSON.stringify(user))
       }
 
-      navigate('/')
+      const role = user?.role
+
+if (role === 'seeker' || role === 'landlord' || role === 'agent') {
+  navigate(`/dashboard/${role}`)
+} else {
+  navigate('/')
+}
     } catch (err) {
       setError(
         err instanceof Error

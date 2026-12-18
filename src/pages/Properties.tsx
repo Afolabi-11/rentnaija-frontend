@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Search, SlidersHorizontal } from 'lucide-react'
@@ -43,7 +44,6 @@ function Properties() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // Convert the selected budget into backend rent filters.
   const getBudgetRange = () => {
     switch (budget) {
       case 'below-500000':
@@ -59,7 +59,6 @@ function Properties() {
     }
   }
 
-  // Fetch properties using backend filters.
   useEffect(() => {
     let cancelled = false
 
@@ -70,7 +69,6 @@ function Properties() {
 
         const params = new URLSearchParams()
 
-        // Map the location search to the supported backend area filter.
         if (search.trim()) {
           params.set('area', search.trim())
         }
@@ -85,20 +83,62 @@ function Properties() {
           params.set(key, String(value))
         })
 
-        params.set('page', '1')
         params.set('limit', '50')
 
-        const query = params.toString()
-        const response = await apiRequest(
-          `/properties${query ? `?${query}` : ''}`
+        // Fetch the first page to discover how many pages exist.
+        params.set('page', '1')
+
+        const firstResponse = await apiRequest(
+          `/properties?${params.toString()}`
         )
 
         if (cancelled) return
 
-        const propertyData = response.data?.properties ?? response.data
+        const firstData =
+          firstResponse.data?.properties ?? firstResponse.data
 
-        setProperties(Array.isArray(propertyData) ? propertyData : [])
-        setPagination(response.data?.pagination ?? null)
+        const firstPageProperties = Array.isArray(firstData)
+          ? firstData
+          : []
+
+        const paginationData: Pagination | null =
+          firstResponse.data?.pagination ?? null
+
+        let allProperties = [...firstPageProperties]
+
+        // Fetch the remaining pages when available.
+        const totalPages = paginationData?.total_pages ?? 1
+
+        if (totalPages > 1) {
+          const remainingRequests = []
+
+          for (let page = 2; page <= totalPages; page++) {
+            const pageParams = new URLSearchParams(params)
+            pageParams.set('page', String(page))
+
+            remainingRequests.push(
+              apiRequest(`/properties?${pageParams.toString()}`)
+            )
+          }
+
+          const remainingResponses = await Promise.all(remainingRequests)
+
+          if (cancelled) return
+
+          remainingResponses.forEach((response) => {
+            const pageData =
+              response.data?.properties ?? response.data
+
+            if (Array.isArray(pageData)) {
+              allProperties = [...allProperties, ...pageData]
+            }
+          })
+        }
+
+        if (cancelled) return
+
+        setProperties(allProperties)
+        setPagination(paginationData)
       } catch (err) {
         if (!cancelled) {
           setError(
@@ -121,7 +161,6 @@ function Properties() {
     }
   }, [search, propertyType, budget])
 
-  // Keep the browser URL in sync with the selected filters.
   useEffect(() => {
     const params = new URLSearchParams()
 
