@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { House, ArrowLeft } from 'lucide-react'
+import { House, ArrowLeft, Eye, EyeOff } from 'lucide-react'
 import { apiRequest } from '../services/api'
 
 export default function ResetPassword() {
@@ -11,6 +11,8 @@ export default function ResetPassword() {
 
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -98,16 +100,27 @@ export default function ResetPassword() {
               New Password
             </label>
 
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter new password"
-              required
-              minLength={8}
-              maxLength={128}
-              className="w-full border rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-green-800"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter new password"
+                required
+                minLength={8}
+                maxLength={128}
+                className="w-full border rounded-lg px-4 py-3 pr-12 outline-none focus:ring-2 focus:ring-green-800"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                className="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-green-900"
+              >
+                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
           </div>
 
           <div>
@@ -115,15 +128,26 @@ export default function ResetPassword() {
               Confirm New Password
             </label>
 
-            <input
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Confirm new password"
-              required
-              maxLength={128}
-              className="w-full border rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-green-800"
-            />
+            <div className="relative">
+              <input
+                type={showConfirmPassword ? 'text' : 'password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Confirm new password"
+                required
+                maxLength={128}
+                className="w-full border rounded-lg px-4 py-3 pr-12 outline-none focus:ring-2 focus:ring-green-800"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((visible) => !visible)}
+                aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showConfirmPassword}
+                className="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-green-900"
+              >
+                {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
           </div>
 
           <p className="text-xs text-gray-500">

@@ -34,6 +34,7 @@ export default function Enquiries() {
   const [sending, setSending] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [blockingId, setBlockingId] = useState('')
 
   const fetchEnquiries = async () => {
     try {
@@ -59,6 +60,8 @@ export default function Enquiries() {
   useEffect(() => {
     fetchEnquiries()
   }, [])
+
+  const blockSeeker = async (userId: string) => { if (!window.confirm('Block this seeker? Further interaction may be restricted.')) return; try { setBlockingId(userId); await apiRequest('/users/blocks',{method:'POST',body:JSON.stringify({blocked_user_id:userId})}); setSuccess('Seeker blocked successfully.'); setError('') } catch(err) { setError(err instanceof Error?err.message:'Unable to block seeker.')} finally {setBlockingId('')} }
 
   const handleResponse = async (id: string) => {
     const message = responses[id]?.trim()
@@ -168,7 +171,7 @@ export default function Enquiries() {
   return (
     <div className="space-y-6">
 
-      {/* Page heading */}
+      {}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-green-950">
@@ -190,7 +193,7 @@ export default function Enquiries() {
         </button>
       </div>
 
-      {/* Error message */}
+      {}
       {error && (
         <div className="flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 p-4 text-red-700">
           <AlertCircle size={18} className="mt-0.5 shrink-0" />
@@ -198,7 +201,7 @@ export default function Enquiries() {
         </div>
       )}
 
-      {/* Success message */}
+      {}
       {success && (
         <div className="flex items-start gap-2 rounded-lg bg-green-50 border border-green-200 p-4 text-green-700">
           <CheckCircle size={18} className="mt-0.5 shrink-0" />
@@ -206,7 +209,7 @@ export default function Enquiries() {
         </div>
       )}
 
-      {/* Statistics */}
+      {}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
 
         <div className="bg-white rounded-xl border p-5">
@@ -245,7 +248,7 @@ export default function Enquiries() {
 
       </div>
 
-      {/* Loading state */}
+      {}
       {loading ? (
         <div className="bg-white rounded-xl border p-10 text-center text-gray-500">
           Loading enquiries...
@@ -253,7 +256,7 @@ export default function Enquiries() {
 
       ) : enquiries.length === 0 ? (
 
-        /* Empty state */
+
         <div className="bg-white rounded-xl border p-10 text-center">
           <MessageSquare
             size={42}
@@ -271,7 +274,7 @@ export default function Enquiries() {
 
       ) : (
 
-        /* Enquiry cards */
+
         <div className="space-y-5">
 
           {enquiries.map(enquiry => (
@@ -281,7 +284,7 @@ export default function Enquiries() {
               className="bg-white rounded-xl border border-gray-200 p-5 sm:p-6 space-y-5"
             >
 
-              {/* Property and status */}
+              {}
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
 
                 <div>
@@ -307,7 +310,7 @@ export default function Enquiries() {
 
               </div>
 
-              {/* Seeker message */}
+              {}
               <div className="bg-gray-50 rounded-lg p-4">
                 <p className="text-sm font-semibold text-gray-700 mb-2">
                   Seeker's message
@@ -318,7 +321,7 @@ export default function Enquiries() {
                 </p>
               </div>
 
-              {/* Contact information */}
+              {}
               {(enquiry.phone || enquiry.email) && (
                 <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-gray-500">
                   {enquiry.phone && (
@@ -335,14 +338,16 @@ export default function Enquiries() {
                 </div>
               )}
 
-              {/* Submission date */}
+              {enquiry.seeker_id && <button type="button" disabled={blockingId===enquiry.seeker_id} onClick={()=>void blockSeeker(enquiry.seeker_id)} className="text-xs text-red-700 underline">{blockingId===enquiry.seeker_id?'Blocking seeker...':'Block this seeker'}</button>}
+
+              {}
               <div className="flex items-center gap-2 text-xs text-gray-400">
                 <Clock size={14} />
 
                 Received: {formatDate(enquiry.created_at)}
               </div>
 
-              {/* Existing response */}
+              {}
               {enquiry.lister_response ? (
 
                 <div className="bg-green-50 border border-green-100 rounded-lg p-4">
@@ -373,7 +378,7 @@ export default function Enquiries() {
 
               ) : (
 
-                /* Response form */
+
                 <div className="space-y-3">
 
                   <label className="block text-sm font-semibold text-gray-700">

@@ -9,7 +9,7 @@ function Footer() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
 
-          {/* Brand */}
+          {}
           <div>
             <Link to="/" className="flex items-center gap-2 w-fit">
               <img
@@ -35,7 +35,7 @@ function Footer() {
             </div>
           </div>
 
-          {/* Explore */}
+          {}
           <div>
             <h3 className="font-bold text-lg mb-5">
               Explore
@@ -53,10 +53,18 @@ function Footer() {
               <Link to="/about" className="hover:text-[#C6AC58] transition">
                 About RentNaija
               </Link>
+
+              <Link to="/privacy" className="hover:text-[#C6AC58] transition">
+                Privacy Notice
+              </Link>
+
+              <Link to="/terms" className="hover:text-[#C6AC58] transition">
+                Terms and Conditions
+              </Link>
             </div>
           </div>
 
-          {/* Property Seekers */}
+          {}
           <div>
             <h3 className="font-bold text-lg mb-5">
               For Property Seekers
@@ -77,7 +85,7 @@ function Footer() {
             </div>
           </div>
 
-          {/* Property Owners */}
+          {}
           <div>
             <h3 className="font-bold text-lg mb-5">
               For Property Owners
@@ -98,7 +106,7 @@ function Footer() {
           </div>
         </div>
 
-        {/* Copyright */}
+        {}
         <div className="border-t border-green-800 mt-12 pt-7 flex flex-col md:flex-row items-center justify-between gap-4 text-green-200 text-sm">
           <p>
             © {new Date().getFullYear()} RentNaija. All rights reserved.

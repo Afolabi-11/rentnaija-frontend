@@ -87,7 +87,7 @@ function PropertyCard({
 
         <div className="border-t mt-5 pt-4 flex items-center justify-between">
           <div>
-            <p className="text-xs text-gray-500">Annual rent</p>
+            <p className="text-xs text-gray-500">Listed rent</p>
             <p className="text-xl font-bold text-green-900">{price}</p>
           </div>
 

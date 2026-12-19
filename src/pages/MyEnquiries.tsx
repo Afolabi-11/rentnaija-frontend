@@ -16,6 +16,7 @@ import { apiRequest } from '../services/api'
 interface Enquiry {
   id: string
   property_id: string
+  lister_id?: string
   property_title?: string
   message: string
   status: 'pending' | 'responded' | 'closed' | string
@@ -34,6 +35,8 @@ function MyEnquiries() {
   const [enquiries, setEnquiries] = useState<Enquiry[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [updatingId, setUpdatingId] = useState('')
+  const [blockingId, setBlockingId] = useState('')
 
   const fetchEnquiries = async () => {
     try {
@@ -57,6 +60,15 @@ function MyEnquiries() {
   useEffect(() => {
     fetchEnquiries()
   }, [])
+
+  const blockLister = async (userId?: string) => { if (!userId || !window.confirm('Block this property lister? This will prevent further interaction where the backend enforces blocking.')) return; try { setBlockingId(userId); await apiRequest('/users/blocks',{method:'POST',body:JSON.stringify({blocked_user_id:userId})}); setError('Lister blocked successfully.')} catch(err) { setError(err instanceof Error?err.message:'Unable to block lister.')} finally {setBlockingId('')} }
+
+  const withdraw = async (id: string) => {
+    if (!window.confirm('Withdraw this pending enquiry?')) return
+    try { setUpdatingId(id); setError(''); await apiRequest(`/enquiries/${id}`, { method: 'PATCH', body: JSON.stringify({}) }); await fetchEnquiries() }
+    catch (err) { setError(err instanceof Error ? err.message : 'Unable to withdraw enquiry.') }
+    finally { setUpdatingId('') }
+  }
 
   const pendingCount = enquiries.filter(
     (item) => item.status === 'pending'
@@ -114,7 +126,7 @@ function MyEnquiries() {
 
   return (
     <div className="space-y-8">
-      {/* Page heading */}
+      {}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-medium text-[#07584F]">
@@ -145,7 +157,7 @@ function MyEnquiries() {
         </button>
       </div>
 
-      {/* Statistics */}
+      {}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between">
@@ -200,7 +212,7 @@ function MyEnquiries() {
         </div>
       </div>
 
-      {/* Error message */}
+      {}
       {error && (
         <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
           <p>{error}</p>
@@ -214,7 +226,7 @@ function MyEnquiries() {
         </div>
       )}
 
-      {/* Enquiry list */}
+      {}
       <div>
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-bold text-gray-900">
@@ -271,7 +283,7 @@ function MyEnquiries() {
                 className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm"
               >
                 <div className="p-5 sm:p-6">
-                  {/* Property and status */}
+                  {}
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex items-start gap-3">
                       <div className="rounded-lg bg-[#07584F]/10 p-3 text-[#07584F]">
@@ -300,13 +312,13 @@ function MyEnquiries() {
                     </span>
                   </div>
 
-                  {/* Date */}
+                  {}
                   <div className="mt-5 flex items-center gap-2 text-xs text-gray-500">
                     <CalendarDays size={15} />
                     Submitted {formatDate(enquiry.created_at)}
                   </div>
 
-                  {/* Original message */}
+                  {}
                   <div className="mt-5 rounded-lg bg-gray-50 p-4">
                     <p className="text-xs font-bold uppercase tracking-wide text-gray-500">
                       Your message
@@ -317,7 +329,7 @@ function MyEnquiries() {
                     </p>
                   </div>
 
-                  {/* Lister response */}
+                  {}
                   {enquiry.lister_response ? (
                     <div className="mt-4 rounded-lg border border-green-100 bg-green-50 p-4">
                       <div className="flex items-center gap-2">
@@ -357,8 +369,8 @@ function MyEnquiries() {
                     </div>
                   )}
 
-                  {/* Property link */}
-                  <div className="mt-5 border-t border-gray-100 pt-4">
+                  {}
+                  <div className="mt-5 border-t border-gray-100 pt-4 flex flex-wrap items-center justify-between gap-3">
                     <Link
                       to={`/properties/${enquiry.property_id}`}
                       className="inline-flex items-center gap-2 text-sm font-semibold text-[#07584F] hover:underline"
@@ -366,6 +378,8 @@ function MyEnquiries() {
                       View property
                       <ArrowRight size={16} />
                     </Link>
+                    {enquiry.status === 'pending' && <button type="button" onClick={()=>void withdraw(enquiry.id)} disabled={updatingId===enquiry.id} className="text-sm font-semibold text-red-700 disabled:opacity-50">{updatingId===enquiry.id?'Withdrawing...':'Withdraw enquiry'}</button>}
+                    {enquiry.lister_id && <button type="button" disabled={blockingId===enquiry.lister_id} onClick={()=>void blockLister(enquiry.lister_id)} className="text-sm text-red-700">{blockingId===enquiry.lister_id?'Blocking...':'Block lister'}</button>}
                   </div>
                 </div>
               </div>

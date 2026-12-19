@@ -1,6 +1,7 @@
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Eye, EyeOff } from 'lucide-react'
 import { apiRequest } from '../services/api'
 
 function Register() {
@@ -17,6 +18,7 @@ function Register() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   function handleChange(
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
@@ -57,17 +59,28 @@ function Register() {
         }),
       })
 
-      const user = response.data.user
-      const token = response.data.token
+      const user = response.data?.user
+      const token = response.data?.token
 
+      if (!token || !user) {
+        throw new Error('Your account was created, but the sign-in details were incomplete. Please log in.')
+      }
+
+      localStorage.removeItem('rentnaija_user')
       localStorage.setItem('rentnaija_token', token)
-      localStorage.setItem('rentnaija_user', JSON.stringify(user))
 
+      const profileResponse = await apiRequest('/users/me')
+      const profile = profileResponse.data?.user || profileResponse.data || user
+      const role = profile?.role
+
+      if (!['seeker', 'landlord', 'agent', 'admin'].includes(role)) {
+        localStorage.removeItem('rentnaija_token')
+        throw new Error('Your account was created, but its role could not be verified. Please log in or contact support.')
+      }
+
+      localStorage.setItem('rentnaija_user', JSON.stringify(profile))
       setSuccess('Your account has been created successfully!')
-
-      setTimeout(() => {
-        navigate('/')
-      }, 1500)
+      navigate(role === 'admin' ? '/dashboard/admin' : `/dashboard/${role}`, { replace: true })
 
     } catch (err) {
       setError(
@@ -168,16 +181,30 @@ function Register() {
             <label className="block text-sm font-medium mb-2">
               Password
             </label>
-            <input
-              type="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              required
-              minLength={8}
-              placeholder="Create a password"
-              className="w-full border rounded-lg p-3 outline-none focus:ring-2 focus:ring-green-800"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                required
+                minLength={8}
+                pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,128}"
+                title="Use at least 8 characters, including at least one letter and one number."
+                maxLength={128}
+                placeholder="Create a password"
+                className="w-full border rounded-lg p-3 pr-12 outline-none focus:ring-2 focus:ring-green-800"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                className="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-green-900"
+              >
+                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
           </div>
 
           <button

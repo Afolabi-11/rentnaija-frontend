@@ -11,7 +11,7 @@ import {
 function About() {
   return (
     <div className="bg-white">
-      {/* Hero Section */}
+      {}
       <section className="bg-[#F8F7F2]">
         <div className="max-w-7xl mx-auto px-6 py-20 md:py-28">
           <p className="text-green-800 font-semibold text-sm tracking-wider">
@@ -38,7 +38,7 @@ function About() {
         </div>
       </section>
 
-      {/* Mission, Vision and Values */}
+      {}
       <section className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center max-w-2xl mx-auto">
           <p className="text-green-800 font-semibold text-sm">
@@ -83,7 +83,7 @@ function About() {
         </div>
       </section>
 
-      {/* Why RentNaija */}
+      {}
       <section className="bg-[#F8F7F2] py-20">
         <div className="max-w-7xl mx-auto px-6">
           <div className="max-w-2xl">
@@ -154,7 +154,7 @@ function About() {
         </div>
       </section>
 
-      {/* How It Works */}
+      {}
       <section className="max-w-7xl mx-auto px-6 py-20">
         <div className="text-center">
           <p className="text-green-800 font-semibold text-sm">
@@ -204,7 +204,7 @@ function About() {
         </div>
       </section>
 
-      {/* Call to Action */}
+      {}
       <section className="bg-green-950">
         <div className="max-w-7xl mx-auto px-6 py-20 text-center">
           <Home size={38} className="text-[#C6AC58] mx-auto" />

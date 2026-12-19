@@ -8,6 +8,7 @@ function Hero() {
   const [location, setLocation] = useState('')
   const [propertyType, setPropertyType] = useState('')
   const [budget, setBudget] = useState('')
+  const [rentPeriod, setRentPeriod] = useState('yearly')
 
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -15,16 +16,21 @@ function Hero() {
     const params = new URLSearchParams()
 
     if (location.trim()) {
-      params.set('search', location.trim())
+      const parts = location.split(',').map(part => part.trim()).filter(Boolean)
+      if (parts.length >= 2) {
+        params.set('area', parts[0])
+        params.set('state', parts.slice(1).join(', '))
+      } else {
+        params.set('area', location.trim())
+      }
     }
 
     if (propertyType) {
       params.set('type', propertyType)
     }
 
-    if (budget) {
-      params.set('budget', budget)
-    }
+    params.set('rent_period', rentPeriod)
+    if (budget) params.set('budget', budget)
 
     navigate(`/properties?${params.toString()}`)
   }
@@ -35,7 +41,7 @@ function Hero() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
 
-          {/* Hero Text */}
+          {}
           <div>
             <span className="text-green-800 font-semibold text-sm">
               FIND YOUR NEXT HOME
@@ -48,17 +54,17 @@ function Hero() {
             </h1>
 
             <p className="text-gray-600 mt-6 text-lg leading-relaxed">
-              Discover verified apartments and houses across Nigeria.
-              Your next home is just a search away.
+              Discover available property listings across Nigeria, with clearer
+              rent details and lister verification information.
             </p>
 
-            {/* Homepage Search Form */}
+            {}
             <form
               onSubmit={handleSearch}
               className="bg-white shadow-lg rounded-xl p-4 mt-8"
             >
 
-              {/* Location */}
+              {}
               <div className="flex items-center gap-3 border-b pb-4">
                 <MapPin className="text-green-800" />
 
@@ -71,7 +77,7 @@ function Hero() {
                 />
               </div>
 
-              {/* Property Type and Budget */}
+              {}
               <div className="grid grid-cols-2 gap-3 mt-4">
 
                 <select
@@ -98,9 +104,21 @@ function Hero() {
                   <option value="above-2000000">Above ₦2m</option>
                 </select>
 
+                <select
+                  value={rentPeriod}
+                  onChange={(event) => setRentPeriod(event.target.value)}
+                  className="border rounded-lg p-3 text-gray-600 col-span-2 sm:col-span-1"
+                  aria-label="Rent period"
+                >
+                  <option value="yearly">Per Year</option>
+                  <option value="monthly">Per Month</option>
+                  <option value="weekly">Per Week</option>
+                  <option value="daily">Per Day</option>
+                </select>
+
               </div>
 
-              {/* Search Button */}
+              {}
               <button
                 type="submit"
                 className="w-full bg-green-900 text-white py-3 rounded-lg mt-4 flex items-center justify-center gap-2 hover:bg-green-800 transition"
@@ -112,7 +130,7 @@ function Hero() {
             </form>
           </div>
 
-          {/* Hero Image */}
+          {}
           <div className="relative">
             <img
               src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1000"

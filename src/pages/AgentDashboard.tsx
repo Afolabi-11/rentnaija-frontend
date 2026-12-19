@@ -1,12 +1,13 @@
 
 import { Link } from 'react-router-dom'
-import { Home, Plus, MessageSquare, ArrowRight, ShieldCheck } from 'lucide-react'
+import { Home, Plus, MessageSquare, ArrowRight, ShieldCheck, ClipboardList } from 'lucide-react'
 
 function AgentDashboard() {
   const actions = [
     { title: 'Managed Properties', description: 'View properties assigned to your account.', icon: Home, link: '/dashboard/properties' },
     { title: 'Add Property', description: 'Create a property listing where authorised.', icon: Plus, link: '/dashboard/properties/new' },
     { title: 'Enquiries', description: 'Manage enquiries from prospective tenants.', icon: MessageSquare, link: '/dashboard/enquiries' },
+    { title: 'Accommodation Requests', description: 'Browse seekers looking for accommodation.', icon: ClipboardList, link: '/dashboard/requests' },
   ]
 
   return (

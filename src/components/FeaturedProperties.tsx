@@ -110,7 +110,7 @@ function FeaturedProperties() {
                 }
                 title={property.title}
                 location={`${property.area}, ${property.lga}, ${property.state}`}
-                price={formatPrice(property.rent_amount)}
+                price={`${formatPrice(property.rent_amount)} / ${property.rent_period || 'period not specified'}`}
                 bedrooms={property.bedrooms}
                 bathrooms={property.bathrooms}
                 type={property.property_type}

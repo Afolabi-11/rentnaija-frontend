@@ -4,10 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Upload, X, Plus, Trash2 } from 'lucide-react'
 import { apiRequest } from '../services/api'
 
-interface Fee {
-  name: string
-  amount: string
-}
+interface Fee { name: string; amount: string; applicability: string; amount_type: string; amount_confirmed: boolean; description: string }
 
 export default function AddProperty() {
   const navigate = useNavigate()
@@ -42,14 +39,14 @@ export default function AddProperty() {
 
   const addFee = () => {
     if (fees.length < 30) {
-      setFees([...fees, { name: '', amount: '' }])
+      setFees([...fees, { name: '', amount: '', applicability: 'applicable', amount_type: 'fixed', amount_confirmed: false, description: '' }])
     }
   }
 
   const updateFee = (
     index: number,
     field: keyof Fee,
-    value: string
+    value: string | boolean
   ) => {
     setFees(
       fees.map((fee, i) =>
@@ -104,8 +101,6 @@ export default function AddProperty() {
 
     try {
       let propertyId = createdPropertyId
-
-      // Step 1: Create the property as a draft.
       if (!propertyId) {
         const payload = {
           title: form.title.trim(),
@@ -124,10 +119,14 @@ export default function AddProperty() {
             .map(item => item.trim())
             .filter(Boolean),
           extra_fees: fees
-            .filter(fee => fee.name.trim() && fee.amount !== '')
+            .filter(fee => fee.name.trim())
             .map(fee => ({
               name: fee.name.trim(),
-              amount: Number(fee.amount),
+              applicability: fee.applicability,
+              amount_type: fee.amount_type,
+              amount: fee.amount === '' ? null : Number(fee.amount),
+              amount_confirmed: fee.amount_confirmed && fee.amount !== '',
+              description: fee.description.trim() || null,
             })),
         }
 
@@ -147,8 +146,6 @@ export default function AddProperty() {
 
         setCreatedPropertyId(propertyId)
       }
-
-      // Step 2: Upload photos after property creation.
       if (images.length > 0) {
         const imageData = new FormData()
 
@@ -437,6 +434,10 @@ export default function AddProperty() {
                 placeholder="Amount (₦)"
                 className="border rounded-lg p-3"
               />
+              <select value={fee.applicability} onChange={e=>updateFee(index, 'applicability', e.target.value)} className="border rounded-lg p-3"><option value="applicable">Applicable</option><option value="not_applicable">Not applicable</option><option value="unknown">Unknown</option></select>
+              <input value={fee.description} onChange={e=>updateFee(index, 'description', e.target.value)} placeholder="Description (optional)" className="border rounded-lg p-3"/>
+              <select value={fee.amount_type} onChange={e=>updateFee(index, 'amount_type', e.target.value)} className="border rounded-lg p-3"><option value="fixed">Fixed amount</option><option value="percentage">Percentage of rent</option></select>
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fee.amount_confirmed} onChange={e=>updateFee(index, 'amount_confirmed', e.target.checked)}/> Amount confirmed by lister</label>
               <button
                 type="button"
                 onClick={() => removeFee(index)}

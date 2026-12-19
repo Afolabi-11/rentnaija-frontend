@@ -13,14 +13,19 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Bookmark,
 } from 'lucide-react'
 import { apiRequest } from '../services/api'
 
 interface ExtraFee {
   name: string
   amount?: number | null
+  amount_type?: 'fixed' | 'percentage'
+  amount_confirmed?: boolean
+  applicability?: 'applicable' | 'not_applicable' | 'unknown'
   description?: string | null
 }
+interface MoveInCost { currency?: string; total_amount?: number | null; total_status?: 'confirmed' | 'unconfirmed'; rent_amount?: number; fees?: Array<{name:string;amount:number|null;applicability:string;amount_confirmed:boolean}> }
 
 interface Property {
   id: string
@@ -36,8 +41,11 @@ interface Property {
   bathrooms: number
   status?: string
   updated_at?: string
+  availability_confirmed_at?: string | null
   amenities?: string[]
   extra_fees?: ExtraFee[]
+  move_in_cost?: MoveInCost
+  lister_profile_id?: string; lister_display_name?: string; lister_type?: string; lister_business_name?: string; lister_bio?: string
   images?: {
     url?: string
     image_url?: string
@@ -64,6 +72,18 @@ function PropertyDetails() {
   const [submitting, setSubmitting] = useState(false)
   const [enquirySuccess, setEnquirySuccess] = useState('')
   const [enquiryError, setEnquiryError] = useState('')
+  const [showReportForm, setShowReportForm] = useState(false)
+  const [reportReason, setReportReason] = useState('incorrect_information')
+  const [reportDescription, setReportDescription] = useState('')
+  const [reportMessage, setReportMessage] = useState('')
+  const [reportError, setReportError] = useState('')
+  const [reporting, setReporting] = useState(false)
+  const [advertiserContact, setAdvertiserContact] = useState<{ advertiser_name?: string; phone?: string | null; whatsapp_phone?: string | null; email?: string | null } | null>(null)
+  const [contactLoading, setContactLoading] = useState(false)
+  const [contactError, setContactError] = useState('')
+  const [savingProperty, setSavingProperty] = useState(false)
+  const [propertySaved, setPropertySaved] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   const [currentUser] = useState<StoredUser | null>(() => {
     try {
@@ -110,6 +130,42 @@ function PropertyDetails() {
       cancelled = true
     }
   }, [id])
+
+  async function handleSaveProperty() {
+    if (!isLoggedIn) { setSaveError('Please log in as a property seeker to save this listing.'); return }
+    if (!isSeeker || !property) { setSaveError('Only registered property seekers can save listings.'); return }
+    try {
+      setSavingProperty(true)
+      setSaveError('')
+      await apiRequest('/saved-properties', { method: 'POST', body: JSON.stringify({ property_id: property.id }) })
+      setPropertySaved(true)
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Unable to save this property.')
+    } finally { setSavingProperty(false) }
+  }
+
+  async function handleReportSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); setReportError(''); setReportMessage('')
+    if (!isLoggedIn) { setReportError('Please log in before reporting a listing.'); return }
+    if (!property) return
+    try { setReporting(true); await apiRequest('/reports', { method: 'POST', body: JSON.stringify({ property_id: property.id, reason: reportReason, description: reportDescription.trim() }) }); setReportMessage('Your report has been submitted for review.'); setReportDescription(''); setShowReportForm(false) }
+    catch (err) { setReportError(err instanceof Error ? err.message : 'Unable to submit report.') } finally { setReporting(false) }
+  }
+
+  async function revealAdvertiserContact() {
+    if (!isLoggedIn) { setContactError('Please log in as a property seeker to view advertiser contact details.'); return }
+    if (!isSeeker) { setContactError('Advertiser contact details are available to registered seekers only.'); return }
+    if (!property) return
+    try {
+      setContactLoading(true)
+      setContactError('')
+      const response = await apiRequest(`/properties/${property.id}/contact`)
+      setAdvertiserContact(response.data || null)
+      if (!response.data) setContactError('No advertiser contact details were returned.')
+    } catch (err) {
+      setContactError(err instanceof Error ? err.message : 'Unable to retrieve advertiser contact details.')
+    } finally { setContactLoading(false) }
+  }
 
   async function handleEnquirySubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -237,7 +293,7 @@ function PropertyDetails() {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-12">
-      {/* Property Heading */}
+      {}
       <div>
         <p className="text-green-800 font-semibold">
           PROPERTY DETAILS
@@ -270,15 +326,25 @@ function PropertyDetails() {
         <p className="text-xs text-gray-400 mt-2">
           Listing status and update date are based on information recorded by the lister.
         </p>
+        {isSeeker && <div className="mt-3">
+          <button type="button" disabled={savingProperty || propertySaved} onClick={() => void handleSaveProperty()} className="inline-flex items-center gap-2 rounded-lg border border-green-900 px-4 py-2 text-sm font-semibold text-green-900 disabled:opacity-60">
+            <Bookmark size={16} />{propertySaved ? 'Property saved' : savingProperty ? 'Saving...' : 'Save property'}
+          </button>
+          {saveError && <p role="alert" className="mt-2 text-sm text-red-700">{saveError}</p>}
+        </div>}
+        {isLoggedIn && <button type="button" onClick={()=>setShowReportForm(v=>!v)} className="mt-3 text-sm text-red-700 underline">Report this listing</button>}
+        {reportMessage && <p className="mt-2 text-sm text-green-700">{reportMessage}</p>}
+        {reportError && <p className="mt-2 text-sm text-red-700">{reportError}</p>}
+        {showReportForm && <form onSubmit={handleReportSubmit} className="mt-4 max-w-xl rounded-xl border bg-white p-4 space-y-3"><label className="block text-sm font-medium">Reason<select className="mt-1 w-full border rounded-lg p-2" value={reportReason} onChange={e=>setReportReason(e.target.value)}>{[['fake_listing','Fake listing'],['incorrect_information','Incorrect information'],['duplicate_listing','Duplicate listing'],['unavailable_property','Property unavailable'],['suspicious_contact','Suspicious contact'],['other','Other']].map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><label className="block text-sm font-medium">Description<textarea required minLength={10} maxLength={3000} rows={3} className="mt-1 w-full border rounded-lg p-2" value={reportDescription} onChange={e=>setReportDescription(e.target.value)}/></label><button disabled={reporting} className="rounded-lg bg-red-700 text-white px-4 py-2">{reporting?'Submitting...':'Submit report'}</button></form>}
       </div>
 
-      {/* Property Image Gallery */}
+      {}
       <div className="mt-8">
         <div className="relative">
           <img
             src={images.length > 0 ? images[activeImage] : fallbackImage}
             alt={`${property.title} - Image ${activeImage + 1}`}
-            className="w-full h-[400px] object-cover rounded-2xl"
+            className="w-full h-[280px] sm:h-[400px] object-cover rounded-2xl"
           />
 
           {images.length > 1 && (
@@ -334,7 +400,7 @@ function PropertyDetails() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 mt-10">
-        {/* Main Property Information */}
+        {}
         <div className="lg:col-span-2">
           <div className="flex flex-wrap gap-8 border-b pb-6">
             <span className="flex gap-2 items-center">
@@ -375,7 +441,7 @@ function PropertyDetails() {
             </div>
           )}
 
-          {/* Additional Fees */}
+          {}
           <div className="mt-10 border-t pt-8">
             <div className="flex items-center gap-3">
               <Wallet className="text-green-800" size={25} />
@@ -401,6 +467,7 @@ function PropertyDetails() {
                         {fee.name}
                       </p>
 
+                      <p className="text-xs text-gray-500 mt-1 capitalize">{(fee.applicability || 'unknown').replaceAll('_',' ')}</p>
                       {fee.description && (
                         <p className="text-sm text-gray-500 mt-1">
                           {fee.description}
@@ -409,9 +476,9 @@ function PropertyDetails() {
                     </div>
 
                     <p className="font-semibold text-green-900 text-right whitespace-nowrap">
-                      {fee.amount !== undefined && fee.amount !== null
-                        ? formatPrice(fee.amount)
-                        : 'Amount not specified'}
+                      {fee.applicability === 'not_applicable' ? 'Not applicable' : fee.amount !== undefined && fee.amount !== null
+                        ? `${fee.amount_type === 'percentage' ? `${fee.amount}% of rent` : formatPrice(fee.amount)}${fee.amount_confirmed ? '' : ' · unconfirmed'}`
+                        : 'Amount not specified · unconfirmed'}
                     </p>
                   </div>
                 ))}
@@ -434,13 +501,14 @@ function PropertyDetails() {
               </h3>
 
               <p className="text-gray-600 text-sm mt-1">
-                Verification status will be displayed here.
+                Advertiser: {property.lister_display_name || 'Approved RentNaija lister'} ({property.lister_type === 'authorised_agent' ? 'Authorised agent' : 'Landlord'}). The lister profile is approved and the account is verified. This is an account-level review only; it does not verify property ownership, legal title, property condition or every listing detail.
               </p>
+              {property.lister_profile_id && <Link to={`/listers/${property.lister_profile_id}`} className="inline-flex mt-3 text-sm font-semibold text-green-900 underline">View advertiser profile</Link>}
             </div>
           </div>
         </div>
 
-        {/* Rent Summary */}
+        {}
         <div className="bg-white shadow-lg rounded-2xl p-6 h-fit">
           <p className="text-gray-500">
             Rent {formatPeriod(property.rent_period)}
@@ -449,6 +517,12 @@ function PropertyDetails() {
           <h2 className="text-3xl font-bold text-green-900 mt-2">
             {formatPrice(property.rent_amount)}
           </h2>
+
+          {property.availability_confirmed_at && <p className="mt-4 text-xs text-gray-500">Availability last confirmed: {new Date(property.availability_confirmed_at).toLocaleDateString('en-NG')}</p>}
+
+          <div className="mt-5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            Inspect the property and independently verify the lister and relevant documents before making any payment. RentNaija does not collect rent or guarantee a listing.
+          </div>
 
           <div className="border-t mt-6 pt-5">
             <div className="flex items-center gap-2">
@@ -464,11 +538,17 @@ function PropertyDetails() {
             </p>
 
             <div className="mt-4 bg-green-50 rounded-lg p-4">
-              <p className="text-sm text-green-900 font-medium">
-                {extraFees.length} additional fee
-                {extraFees.length === 1 ? '' : 's'} disclosed
-              </p>
+              <p className="text-sm text-green-900 font-medium">{extraFees.length} additional fee{extraFees.length === 1 ? '' : 's'} disclosed</p>
+              {property.move_in_cost?.total_status === 'confirmed' && property.move_in_cost.total_amount != null ? <p className="mt-2 text-lg font-bold text-green-950">Confirmed move-in total: {formatPrice(property.move_in_cost.total_amount)}</p> : <p className="mt-2 text-sm text-amber-800">Move-in total is unconfirmed because one or more applicable fees have no confirmed amount.</p>}
             </div>
+          </div>
+
+          <div className="mt-6 space-y-3">
+            <button type="button" onClick={() => void revealAdvertiserContact()} disabled={contactLoading || Boolean(advertiserContact)} className="w-full border border-green-900 text-green-900 py-3 rounded-lg font-semibold disabled:opacity-50">
+              {contactLoading ? 'Loading contact details...' : advertiserContact ? 'Contact details revealed' : 'View advertiser contact'}
+            </button>
+            {contactError && <p role="alert" className="text-sm text-red-700">{contactError}</p>}
+            {advertiserContact && <div className="rounded-lg border bg-gray-50 p-4 space-y-2 text-sm"><p className="font-semibold text-green-950">{advertiserContact.advertiser_name || property.lister_display_name || 'Advertiser'}</p>{advertiserContact.phone && <p>Phone: <a className="text-green-800 underline" href={`tel:${advertiserContact.phone}`}>{advertiserContact.phone}</a></p>}{advertiserContact.whatsapp_phone && <p>WhatsApp: <a className="text-green-800 underline" href={`https://wa.me/${advertiserContact.whatsapp_phone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">Message on WhatsApp</a></p>}{advertiserContact.email && <p>Email: <a className="text-green-800 underline" href={`mailto:${advertiserContact.email}`}>{advertiserContact.email}</a></p>}</div>}
           </div>
 
           {enquirySuccess && (

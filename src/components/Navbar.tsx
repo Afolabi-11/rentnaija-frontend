@@ -61,7 +61,7 @@ function Navbar() {
     <nav className="bg-white shadow-sm sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
 
-        {/* Official RentNaija Logo and Name */}
+        {}
 <Link
   to="/"
   onClick={closeMenu}
@@ -78,7 +78,7 @@ function Navbar() {
   </span>
 </Link>
 
-        {/* Desktop Navigation */}
+        {}
         <div className="hidden md:flex items-center gap-8">
           <NavLink to="/" end className={navLinkClass}>
             Home
@@ -93,9 +93,11 @@ function Navbar() {
           </NavLink>
         </div>
 
-        {/* Desktop Authentication */}
+        {}
         <div className="hidden md:flex items-center gap-4">
           {isLoggedIn ? (
+            <>
+            <Link to={JSON.parse(localStorage.getItem('rentnaija_user') || '{}').role === 'admin' ? '/dashboard/admin' : '/dashboard'} className="text-green-900 font-semibold hover:text-green-700">Dashboard</Link>
             <button
               type="button"
               onClick={handleLogout}
@@ -104,6 +106,7 @@ function Navbar() {
             >
               {loggingOut ? 'Logging out...' : 'Logout'}
             </button>
+            </>
           ) : (
             <>
               <Link
@@ -123,7 +126,7 @@ function Navbar() {
           )}
         </div>
 
-        {/* Mobile Menu Button */}
+        {}
         <button
           type="button"
           onClick={() => setMenuOpen(!menuOpen)}
@@ -135,7 +138,7 @@ function Navbar() {
         </button>
       </div>
 
-      {/* Mobile Navigation */}
+      {}
       {menuOpen && (
         <div className="md:hidden border-t border-gray-100 bg-white px-6 py-5">
           <div className="flex flex-col gap-5">
@@ -153,6 +156,8 @@ function Navbar() {
 
             <div className="border-t border-gray-100 pt-5 flex flex-col gap-4">
               {isLoggedIn ? (
+                <>
+                <Link to={JSON.parse(localStorage.getItem('rentnaija_user') || '{}').role === 'admin' ? '/dashboard/admin' : '/dashboard'} onClick={closeMenu} className="text-green-900 font-semibold">Dashboard</Link>
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -161,6 +166,7 @@ function Navbar() {
                 >
                   {loggingOut ? 'Logging out...' : 'Logout'}
                 </button>
+                </>
               ) : (
                 <>
                   <Link

@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -11,39 +11,79 @@ import {
   X,
   LogOut,
   ClipboardList,
+  Flag,
+  Bookmark,
 } from 'lucide-react'
 import { apiRequest } from '../services/api'
 
 interface UserData {
   first_name?: string
   last_name?: string
-  role?: 'seeker' | 'landlord' | 'agent'
+  role?: 'seeker' | 'landlord' | 'agent' | 'admin'
 }
 
 function DashboardLayout() {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [terms, setTerms] = useState<any>(null)
+  const [termsRequired, setTermsRequired] = useState(false)
+  const [termsBusy, setTermsBusy] = useState(false)
+  const [termsError, setTermsError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    async function checkTerms() {
+      try {
+        const [current, acceptance] = await Promise.all([apiRequest('/terms/current'), apiRequest('/terms/acceptance')])
+        if (!active) return
+        setTerms(current.data || null)
+        setTermsRequired(current.data?.status === 'published' && acceptance.data?.accepted !== true)
+      } catch (error) {
+        if (active) setTermsError(error instanceof Error ? error.message : 'Unable to check current terms.')
+      }
+    }
+    void checkTerms()
+    return () => { active = false }
+  }, [])
+
+  async function acceptTerms() {
+    if (!terms?.version) return
+    setTermsBusy(true); setTermsError('')
+    try {
+      await apiRequest('/terms/acceptance', { method: 'POST', body: JSON.stringify({ terms_version: terms.version, accepted: true }) })
+      setTermsRequired(false)
+    } catch (error) { setTermsError(error instanceof Error ? error.message : 'Unable to record terms acceptance.') }
+    finally { setTermsBusy(false) }
+  }
 
   const user: UserData = JSON.parse(
     localStorage.getItem('rentnaija_user') || '{}'
   )
 
-  const role = user.role || 'seeker'
+  const role = user.role
 
   const navigation = [
     { name: 'Overview', path: '/dashboard', icon: LayoutDashboard },
-    ...(role === 'seeker'
+    ...(role === 'admin' ? [
+      { name: 'Administration', path: '/dashboard/admin', icon: ClipboardList },
+    ] : []),
+    ...(role === 'admin' ? [] : role === 'seeker'
       ? [
           { name: 'My Enquiries', path: '/dashboard/enquiries', icon: MessageSquare },
           { name: 'Accommodation Requests', path: '/dashboard/requests', icon: ClipboardList },
+          { name: 'Saved Properties', path: '/dashboard/saved-properties', icon: Bookmark },
         ]
       : [
           { name: 'My Properties', path: '/dashboard/properties', icon: Home },
           { name: 'Enquiries', path: '/dashboard/enquiries', icon: MessageSquare },
+          { name: 'Accommodation Requests', path: '/dashboard/requests', icon: ClipboardList },
         ]),
-    { name: 'Profile', path: '/dashboard/profile', icon: User },
-    { name: 'Settings', path: '/dashboard/settings', icon: Settings },
+    ...(role === 'admin' ? [] : [
+      { name: 'Profile', path: '/dashboard/profile', icon: User },
+      { name: 'My Reports', path: '/dashboard/reports', icon: Flag },
+      { name: 'Settings', path: '/dashboard/settings', icon: Settings },
+    ]),
   ]
 
   async function handleLogout() {
@@ -145,7 +185,7 @@ function DashboardLayout() {
             <h1 className="font-bold text-green-950 text-lg md:text-xl">
               {role === 'seeker' ? 'Seeker Dashboard' :
                role === 'landlord' ? 'Landlord Dashboard' :
-               'Agent Dashboard'}
+               role === 'agent' ? 'Agent Dashboard' : 'Administrator Console'}
             </h1>
           </div>
 
@@ -156,6 +196,8 @@ function DashboardLayout() {
 
         <main className="p-4 md:p-8">
           <Outlet />
+          {termsRequired && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"><section role="dialog" aria-modal="true" aria-labelledby="terms-title" className="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl space-y-4"><h2 id="terms-title" className="text-xl font-bold text-green-950">Updated Terms and Conditions</h2><p className="text-sm text-gray-500">Please review and accept the current published terms to continue using your account.</p><div className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-lg border p-4 text-sm">{terms?.content || terms?.terms}</div>{termsError && <p className="text-sm text-red-700">{termsError}</p>}<button disabled={termsBusy} onClick={()=>void acceptTerms()} className="rounded-lg bg-green-900 px-5 py-3 font-semibold text-white disabled:opacity-50">{termsBusy?'Saving acceptance...':'I have read and accept'}</button></section></div>}
+          {!termsRequired && termsError && <p role="status" className="mt-3 text-xs text-amber-700">Terms status could not be checked: {termsError}</p>}
         </main>
       </div>
     </div>

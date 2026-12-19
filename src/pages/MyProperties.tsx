@@ -37,6 +37,8 @@ interface Property {
   images: PropertyImage[]
   views_count: number
   property_reference?: string | null
+  availability_confirmed_at?: string | null
+  owner_id?: string
 }
 
 interface PropertiesResponse {
@@ -78,6 +80,9 @@ function MyProperties() {
   const [updatingId, setUpdatingId] = useState('')
   const [statusMessage, setStatusMessage] = useState('')
   const [statusError, setStatusError] = useState('')
+  const [agentIds, setAgentIds] = useState<Record<string,string>>({})
+  const [agentBusy, setAgentBusy] = useState('')
+  const [agentMessage, setAgentMessage] = useState('')
 
   async function fetchProperties() {
     try {
@@ -167,6 +172,18 @@ function MyProperties() {
     }
   }
 
+  async function confirmAvailability(property: Property) {
+    if (!window.confirm(`Confirm that \"${property.title}\" is still available?`)) return
+    try { setUpdatingId(property.id); setStatusError(''); setAgentMessage(''); await apiRequest(`/properties/${property.id}/confirm-availability`, { method: 'POST' }); setAgentMessage('Availability confirmation recorded.'); await fetchProperties() } catch (err) { setStatusError(err instanceof Error ? err.message : 'Unable to confirm availability.') } finally { setUpdatingId('') }
+  }
+
+  async function authorizeAgent(property: Property, revoke = false) {
+    const agentId = agentIds[property.id]?.trim()
+    if (!agentId) { setStatusError('Enter the agent account UUID first.'); return }
+    if (!window.confirm(`${revoke ? 'Revoke' : 'Grant'} this agent access to ${property.title}?`)) return
+    try { setAgentBusy(property.id); setStatusError(''); setAgentMessage(''); await apiRequest(`/properties/${property.id}/agents/${agentId}/authorization`, { method: revoke ? 'DELETE' : 'POST' }); setAgentMessage(revoke ? 'Agent authorization revoked.' : 'Agent authorized for this property.'); setAgentIds(p=>({...p,[property.id]:''})) } catch (err) { setStatusError(err instanceof Error ? err.message : 'Unable to update agent authorization.') } finally { setAgentBusy('') }
+  }
+
   const availableCount = properties.filter(
     property => property.status === 'available'
   ).length
@@ -225,6 +242,8 @@ function MyProperties() {
           {statusMessage}
         </div>
       )}
+
+      {agentMessage && <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">{agentMessage}</div>}
 
       {statusError && (
         <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -403,6 +422,11 @@ function MyProperties() {
                         This listing is deactivated and cannot change status.
                       </p>
                     )}
+
+                    <div className="border-t border-gray-100 pt-3 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-gray-500">Availability last confirmed: {property.availability_confirmed_at ? new Date(property.availability_confirmed_at).toLocaleDateString() : 'Not confirmed'}</span>{property.status === 'available' && <button type="button" disabled={updatingId===property.id} onClick={()=>void confirmAvailability(property)} className="text-xs rounded-lg border px-3 py-2">Confirm availability</button>}</div>
+                      {JSON.parse(localStorage.getItem('rentnaija_user')||'{}').role === 'landlord' && <div className="rounded-lg bg-gray-50 p-3 space-y-2"><p className="text-sm font-semibold">Agent authorization</p><input className="w-full border rounded-lg p-2 text-sm" placeholder="Verified agent user UUID" value={agentIds[property.id]||''} onChange={e=>setAgentIds(p=>({...p,[property.id]:e.target.value}))}/><div className="flex gap-2"><button type="button" disabled={agentBusy===property.id} onClick={()=>void authorizeAgent(property)} className="rounded-lg bg-green-900 text-white px-3 py-2 text-xs">Authorize agent</button><button type="button" disabled={agentBusy===property.id} onClick={()=>void authorizeAgent(property,true)} className="rounded-lg border px-3 py-2 text-xs">Revoke authorization</button></div><p className="text-xs text-gray-500">Authorization is property-specific. The agent must be verified and have an approved authorised-agent profile.</p></div>}
+                    </div>
 
                     <div className="flex justify-end border-t border-gray-100 pt-3">
                       <Link

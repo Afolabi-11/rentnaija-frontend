@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { House } from 'lucide-react'
+import { Eye, EyeOff, House } from 'lucide-react'
 import { apiRequest } from '../services/api'
 
 function Login() {
@@ -9,6 +9,7 @@ function Login() {
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -35,19 +36,20 @@ function Login() {
         )
       }
 
+      localStorage.removeItem('rentnaija_user')
       localStorage.setItem('rentnaija_token', token)
 
-      if (user) {
-        localStorage.setItem('rentnaija_user', JSON.stringify(user))
+      const profileResponse = await apiRequest('/users/me')
+      const profile = profileResponse.data?.user || profileResponse.data || user
+      const role = profile?.role
+
+      if (!['seeker', 'landlord', 'agent', 'admin'].includes(role)) {
+        localStorage.removeItem('rentnaija_token')
+        throw new Error('Your account role could not be verified. Please contact support.')
       }
 
-      const role = user?.role
-
-      if (role === 'seeker' || role === 'landlord' || role === 'agent') {
-        navigate(`/dashboard/${role}`)
-      } else {
-        navigate('/')
-      }
+      localStorage.setItem('rentnaija_user', JSON.stringify(profile))
+      navigate(role === 'admin' ? '/dashboard/admin' : `/dashboard/${role}`, { replace: true })
     } catch (err) {
       setError(
         err instanceof Error
@@ -96,14 +98,25 @@ function Login() {
               Password
             </label>
 
-            <input
-              type="password"
-              placeholder="Enter your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              className="w-full border rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-green-800"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                className="w-full border rounded-lg px-4 py-3 pr-12 outline-none focus:ring-2 focus:ring-green-800"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                className="absolute inset-y-0 right-3 flex items-center text-gray-500 hover:text-green-900"
+              >
+                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
 
             <div className="flex justify-end mt-2">
               <Link

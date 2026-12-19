@@ -1,12 +1,13 @@
 
 import { Link } from 'react-router-dom'
-import { Home, Plus, MessageSquare, ArrowRight, Building2 } from 'lucide-react'
+import { Home, Plus, MessageSquare, ArrowRight, Building2, ClipboardList } from 'lucide-react'
 
 function LandlordDashboard() {
   const actions = [
     { title: 'My Properties', description: 'View and manage your rental listings.', icon: Home, link: '/dashboard/properties' },
     { title: 'Add Property', description: 'Create a new property listing.', icon: Plus, link: '/dashboard/properties/new' },
     { title: 'Enquiries', description: 'View and respond to prospective tenants.', icon: MessageSquare, link: '/dashboard/enquiries' },
+    { title: 'Accommodation Requests', description: 'Browse seekers looking for accommodation.', icon: ClipboardList, link: '/dashboard/requests' },
   ]
 
   return (

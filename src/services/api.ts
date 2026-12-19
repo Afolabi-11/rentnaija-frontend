@@ -1,4 +1,4 @@
-const API_BASE_URL = 'https://capstone-rentnaija.onrender.com/api/v1'
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'https://capstone-rentnaija.onrender.com/api/v1').replace(/\/$/, '')
 
 export async function apiRequest(
   endpoint: string,
@@ -24,8 +24,6 @@ export async function apiRequest(
   })
 
   const data = await response.json().catch(() => ({}))
-
-  // Handle expired or invalid authenticated sessions.
   const isAuthenticationRequest =
     endpoint === '/auth/login' ||
     endpoint === '/auth/register' ||
