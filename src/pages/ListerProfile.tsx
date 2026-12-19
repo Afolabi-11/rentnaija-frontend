@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { BadgeCheck, Building2, CalendarDays, MapPin, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, Building2, CalendarDays, ShieldCheck } from 'lucide-react'
 import { apiRequest } from '../services/api'
 
 type ListerProfileData = {
