@@ -12,8 +12,67 @@ export default function Profile(){
  const load=async()=>{try{const [p,v,b]=await Promise.all([apiRequest('/users/me'),apiRequest('/users/me/verification'),apiRequest('/users/blocks')]);setProfile(p.data||{});setVerification(v.data||{});setBlocked(Array.isArray(b.data)?b.data:[]);if(isLister){try{const l=await apiRequest('/users/me/lister-profile');setLister(l.data||{})}catch(e){if(!(e instanceof Error)||!e.message.toLowerCase().includes('not found'))throw e}}}catch(e){setError(e instanceof Error?e.message:'Could not load profile.')}}
  useEffect(()=>{void load()},[])
  const saveProfile=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError('');try{const r=await apiRequest('/users/me',{method:'PATCH',body:JSON.stringify({first_name:profile.first_name,last_name:profile.last_name,phone:profile.phone})});setProfile(r.data||profile);localStorage.setItem('rentnaija_user',JSON.stringify({...user,...r.data}));setMessage('Personal profile updated.')}catch(e){setError(e instanceof Error?e.message:'Unable to update profile.')}finally{setBusy(false)}}
- const saveLister=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError('');try{const body={display_name:lister.display_name,lister_type:role==='agent'?'authorised_agent':'landlord',business_name:lister.business_name||'',bio:lister.bio||'',contact_phone:lister.contact_phone,contact_email:lister.contact_email,whatsapp_phone:lister.whatsapp_phone||lister.contact_phone,business_address:lister.business_address||''};const r=await apiRequest('/users/me/lister-profile',{method:lister.id?'PATCH':'POST',body:JSON.stringify(body)});setLister(r.data||{});setMessage('Lister profile saved. Changes may require administrator reapproval.')}catch(e){setError(e instanceof Error?e.message:'Unable to save lister profile.')}finally{setBusy(false)}}
- const upload=async(file:File,purpose:'identity'|'authority')=>{const fd=new FormData();fd.append('document',file);fd.append('purpose',purpose);const r=await apiRequest('/users/me/verification/document',{method:'POST',body:fd});return r.data}
+const saveLister = async (e: FormEvent) => {
+  e.preventDefault()
+  setError('')
+  setMessage('')
+
+  const contactPhone = normalizeNigerianPhone(
+    String(lister.contact_phone || '')
+  )
+
+  const whatsappPhone = normalizeNigerianPhone(
+    String(lister.whatsapp_phone || lister.contact_phone || '')
+  )
+
+  if (!isValidNigerianPhone(contactPhone)) {
+    setError(
+      'Enter a valid Nigerian contact number, e.g. 08012345678 or +2348012345678.'
+    )
+    return
+  }
+
+  if (!isValidNigerianPhone(whatsappPhone)) {
+    setError(
+      'Enter a valid Nigerian WhatsApp number, e.g. 08012345678 or +2348012345678.'
+    )
+    return
+  }
+
+  setBusy(true)
+
+  try {
+    const body = {
+      display_name: lister.display_name,
+      lister_type: role === 'agent' ? 'authorised_agent' : 'landlord',
+      business_name: lister.business_name || '',
+      bio: lister.bio || '',
+      contact_phone: contactPhone,
+      contact_email: lister.contact_email,
+      whatsapp_phone: whatsappPhone,
+      business_address: lister.business_address || ''
+    }
+
+    const r = await apiRequest('/users/me/lister-profile', {
+      method: lister.id ? 'PATCH' : 'POST',
+      body: JSON.stringify(body)
+    })
+
+    setLister(r.data || {})
+    setMessage(
+      'Lister profile saved. Changes may require administrator reapproval.'
+    )
+  } catch (e) {
+    setError(
+      e instanceof Error
+        ? e.message
+        : 'Unable to save lister profile.'
+    )
+  } finally {
+    setBusy(false)
+  }
+}
+  const upload=async(file:File,purpose:'identity'|'authority')=>{const fd=new FormData();fd.append('document',file);fd.append('purpose',purpose);const r=await apiRequest('/users/me/verification/document',{method:'POST',body:fd});return r.data}
  const submitVerification=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError('');setMessage('');try{let ir=identityRef,iff=identityFormat,ar=authorityRef,af=authorityFormat;if(identityFile){const r=await upload(identityFile,'identity');ir=r.document_reference;iff=r.document_format;setIdentityRef(ir);setIdentityFormat(iff)}if(isLister&&authorityFile){const r=await upload(authorityFile,'authority');ar=r.document_reference;af=r.document_format;setAuthorityRef(ar);setAuthorityFormat(af)}if(!ir||!iff)throw new Error('Upload your identity document first.');if(isLister&&(!ar||!af))throw new Error('Upload your authority document first.');const body={identity_document_type:docType,identity_evidence_reference:ir,identity_evidence_format:iff,...(isLister?{authority_document_type:authorityType,authority_evidence_reference:ar,authority_evidence_format:af}:{}),submission_notes:notes};await apiRequest('/users/me/verification',{method:'POST',body:JSON.stringify(body)});setMessage('Verification submitted successfully.');await load()}catch(e){setError(e instanceof Error?e.message:'Unable to submit verification.')}finally{setBusy(false)}}
  const block=async(e:FormEvent)=>{e.preventDefault();try{await apiRequest('/users/blocks',{method:'POST',body:JSON.stringify({blocked_user_id:blockId.trim()})});setBlockId('');await load();setMessage('User blocked.')}catch(e){setError(e instanceof Error?e.message:'Unable to block user.')}}
  const unblock=async(id:string)=>{try{await apiRequest(`/users/blocks/${id}`,{method:'DELETE'});await load()}catch(e){setError(e instanceof Error?e.message:'Unable to unblock user.')}}
