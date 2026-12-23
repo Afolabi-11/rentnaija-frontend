@@ -1,6 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { apiRequest } from '../services/api'
 const field='w-full border rounded-lg p-3 text-sm'
+const normalizeNigerianPhone = (value: string) =>
+  value.trim().replace(/[\s()-]/g, '')
+
+const isValidNigerianPhone = (value: string) =>
+  /^(?:0(?:70|80|81|90|91)\d{8}|\+234(?:70|80|81|90|91)\d{8})$/.test(value)
 export default function Profile(){
  const user=JSON.parse(localStorage.getItem('rentnaija_user')||'{}'); const role=user.role||'seeker'; const isLister=['landlord','agent'].includes(role)
  const [profile,setProfile]=useState<any>({}); const [lister,setLister]=useState<any>({}); const [verification,setVerification]=useState<any>({}); const [blocked,setBlocked]=useState<any[]>([]); const [blockId,setBlockId]=useState(''); const [identityFile,setIdentityFile]=useState<File|null>(null); const [authorityFile,setAuthorityFile]=useState<File|null>(null); const [identityRef,setIdentityRef]=useState(''); const [authorityRef,setAuthorityRef]=useState(''); const [identityFormat,setIdentityFormat]=useState(''); const [authorityFormat,setAuthorityFormat]=useState(''); const [docType,setDocType]=useState('national_id'); const [authorityType,setAuthorityType]=useState('authorisation_letter'); const [notes,setNotes]=useState(''); const [error,setError]=useState(''); const [message,setMessage]=useState(''); const [busy,setBusy]=useState(false)
