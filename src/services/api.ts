@@ -43,16 +43,20 @@ export async function apiRequest(
   }
 
   if (!response.ok) {
-    console.error('Full backend response:', data)
+  const isExpectedMissingListerProfile =
+    endpoint === '/users/me/lister-profile' &&
+    (options.method || 'GET').toUpperCase() === 'GET' &&
+    response.status === 404
 
-    throw new Error(
-      typeof data.message === 'string'
-        ? data.message
-        : JSON.stringify(data)
-    )
+  if (!isExpectedMissingListerProfile) {
+    console.error('Full backend response:', data)
   }
 
-  return data
-}
+  throw new Error(
+    typeof data.message === 'string'
+      ? data.message
+      : JSON.stringify(data)
+  )
+  }
 
 export default API_BASE_URL
